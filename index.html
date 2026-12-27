@@ -44,7 +44,7 @@
   input, select, textarea { width:100%; padding:11px; border:1px solid var(--ln); border-radius:10px; font-size:16px; background:#fff; font-family:inherit; color:var(--dk); }
   textarea { min-height:64px; }
   .row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  .btn { display:block; width:100%; margin-top:18px; padding:14px; border:0; border-radius:12px; background:var(--or); color:#fff; font-size:17px; font-weight:bold; cursor:pointer; font-family:inherit; }
+  .btn { display:block; width:100%; margin-top:18px; padding:14px; border:0; border-radius:12px; background:var(--or); color:var(--dk); font-size:17px; font-weight:bold; cursor:pointer; font-family:inherit; }
   .btn.sec { background:#fff; color:var(--dk); border:1px solid var(--ln); }
   .btn.del { background:#fff; color:var(--err); border:1px solid #E9B4B4; font-size:15px; }
   .btn.sm { display:inline-block; width:auto; margin:0; padding:9px 14px; font-size:14px; }
@@ -96,7 +96,7 @@
   .hd { position:absolute; width:34px; height:34px; margin:-17px 0 0 -17px; border-radius:50%; background:rgba(243,154,30,.35); border:3px solid var(--or); touch-action:none; }
   .cropBar { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; padding:10px; }
   .cropBar button { padding:12px 4px; border-radius:10px; border:1px solid #fff5; background:none; color:#fff; font-size:14px; font-family:inherit; }
-  .cropBar button.ok { background:var(--or); border-color:var(--or); font-weight:bold; }
+  .cropBar button.ok { color:var(--dk); background:var(--or); border-color:var(--or); font-weight:bold; }
   .prog { color:#fff; margin:auto; text-align:center; font-size:17px; }
   header { padding-top:calc(12px + env(safe-area-inset-top)); }
   nav { padding-bottom:env(safe-area-inset-bottom); }
@@ -148,16 +148,29 @@
   .li.late .sub { color:var(--err); opacity:1; }
   .item { cursor:pointer; font-weight:normal; margin:0; }
   .ret .seg button { padding:11px 4px; }
+  /* מסך נקי: אזור לחיצה של 44 פיקסלים לפחות */
+  header button, .back, .seg button, .chips button, .btn.sm, .ck .me, .li .ic, input, select { min-height:44px; }
+  .back { display:flex; align-items:center; padding-left:16px; margin-bottom:0; }
+  .li .ic { min-width:44px; display:inline-flex; align-items:center; justify-content:center; }
+  .install button { min-width:44px; min-height:44px; margin:-10px 0 0 -12px; }
+  .install .btn { float:none; margin:8px 0 0; }
+  .item input[type=checkbox] { min-height:0; }
+  .ck .box { position:relative; }
+  .ck .box::after { content:""; position:absolute; inset:-9px; }
+  .ck.na .nm span { text-decoration:none; } .ck.na .nm .tk { text-decoration:line-through; }
+  .hbtns { display:flex; gap:8px; }
+  .tiles.three { grid-template-columns:repeat(3,1fr); }
+  .more { display:block; width:100%; min-height:44px; background:none; border:0; font-family:inherit; font-size:15px; font-weight:bold; color:var(--dk); cursor:pointer; }
 </style>
 </head>
 <body>
 <header>
   <div><b>בונים · הזנה</b><br><small id="who"></small> <small id="sync"></small></div>
-  <button id="logoutBtn" class="hidden" onclick="logout()">יציאה</button>
+  <div class="hbtns hidden" id="hbtns"><button id="refreshBtn" onclick="manualRefresh(this)">רענון</button><button id="logoutBtn" onclick="logout()">יציאה</button></div>
 </header>
 <main id="app"><div class="loading">טוען…</div></main>
 <nav id="nav" class="hidden">
-  <button data-t="home" onclick="go('home')"><span>📅</span>שלי</button>
+  <button data-t="home" onclick="go('home')"><span>📅</span>אירועים</button>
   <button data-t="control" onclick="go('control')"><span>📊</span>בקרה</button>
 </nav>
 <div id="ov" class="hidden"></div>
@@ -321,7 +334,7 @@ function segVal(id) { const b = document.querySelector('#' + id + ' .on'); retur
 function ask(html, okText, danger, noText) {
   return new Promise(res => {
     const ov = $('#ov');
-    ov.innerHTML = '<div class="dlg"><div>' + html + '</div><div class="btns"><button class="btn sec" id="dNo">' + esc(noText || 'ביטול') + '</button><button class="btn" id="dOk" style="' + (danger ? 'background:var(--err)' : '') + '">' + esc(okText || 'אישור') + '</button></div></div>';
+    ov.innerHTML = '<div class="dlg"><div>' + html + '</div><div class="btns"><button class="btn sec" id="dNo">' + esc(noText || 'ביטול') + '</button><button class="btn" id="dOk" style="' + (danger ? 'background:var(--err);color:#fff' : '') + '">' + esc(okText || 'אישור') + '</button></div></div>';
     ov.classList.remove('hidden');
     const done = v => { ov.classList.add('hidden'); ov.innerHTML = ''; res(v); };
     $('#dNo').onclick = () => done(false);
@@ -349,7 +362,7 @@ async function start() {
 
 // כניסה בשני שלבים: קודם קוד צוות, ואז בחירת שם
 function showLogin() {
-  $('#who').textContent = ''; $('#sync').textContent = ''; $('#logoutBtn').classList.add('hidden'); $('#nav').classList.add('hidden');
+  $('#who').textContent = ''; $('#sync').textContent = ''; $('#hbtns').classList.add('hidden'); $('#nav').classList.add('hidden');
   document.body.classList.remove('withNav');
   UI.view = null;
   $('#app').innerHTML = `
@@ -380,7 +393,7 @@ function showLogin() {
   $('#lc').onkeydown = e => { if (e.key === 'Enter') next(); };
 }
 function showChrome() {
-  $('#who').textContent = 'שלום ' + AUTH.user; $('#logoutBtn').classList.remove('hidden');
+  $('#who').textContent = 'שלום ' + AUTH.user; $('#hbtns').classList.remove('hidden');
   const mgr = !!(D && D.manager);
   $('#nav').classList.toggle('hidden', !mgr);
   document.body.classList.toggle('withNav', mgr);
@@ -416,7 +429,14 @@ function bgRefresh() {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && AUTH && D && Date.now() - (D._at || 0) > 60000) bgRefresh();
 });
-async function manualRefresh(btn) { busy(btn, true); await bgRefresh(); busy(btn, false); rerender(); }
+async function manualRefresh(btn) {
+  const waiting = outbox().length, before = D && D._at;
+  btn.disabled = true; btn.textContent = 'מרענן…';
+  await bgRefresh();
+  btn.disabled = false; btn.textContent = 'רענון';
+  if (!AUTH || waiting) return;   // אם נשלחו פעולות שהמתינו, ההודעה עליהן כבר הוצגה
+  D && D._at !== before ? toast('הנתונים עודכנו.') : toast('לא הצלחתי לעדכן. נסה שוב בעוד רגע.', 'err');
+}
 
 function setTab(tab) { CUR = tab; document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === tab)); }
 function go(tab) {
@@ -450,16 +470,16 @@ function myOpen(e) { return evChecks(e).filter(c => c.owner === AUTH.user && !ch
 function ckRow(c, e, withEvent) {
   const st = checkState(c), due = dueOf(c, e), late = !st && due && due < today0();
   const mine = c.owner === AUTH.user;
-  const sub = [withEvent ? e.name : '', due ? (late ? 'היה עד ' : 'עד ') + shortDate(due) : '',
+  const sub = [st === 'na' ? 'לא רלוונטי' : '', withEvent ? e.name : '', due ? (late ? 'היה עד ' : 'עד ') + shortDate(due) : '',
     c.owner && !mine ? c.owner : '', st === 'done' && c.by ? 'סימן: ' + c.by : '', st === 'auto' ? 'הושלמה לבד' : ''].filter(Boolean).join(' · ');
   let who = '';
-  if (st !== 'na' && !withEvent) {
+  if (!st && !withEvent) {
     if (mine) who = '<button class="me on" onclick="ckOwner(' + c.row + ', \'\')">שלי ✓</button>';
-    else if (!c.owner || D.manager) who = '<button class="me" onclick="ckOwner(' + c.row + ', AUTH.user)">אני</button>';
+    else if (!c.owner || D.manager) who = '<button class="me" onclick="ckOwner(' + c.row + ', AUTH.user)">אקח את זה</button>';
   }
   return `<div class="ck ${st === 'auto' ? 'done auto' : st} ${late ? 'late' : ''}">
     <button class="box" onclick="ckTap(${c.row})" aria-label="סימון">${st === 'na' ? '–' : st ? '✓' : ''}</button>
-    <div class="nm" onclick="ckMenu(${c.row})"><span>${esc(c.task)}</span>${sub ? '<div class="sub">' + esc(sub) + '</div>' : ''}</div>${who}</div>`;
+    <div class="nm" onclick="ckMenu(${c.row})"><span class="tk">${esc(c.task)}</span><div class="sub">${sub ? esc(sub) + ' · ' : ''}<u>פרטים</u></div></div>${who}</div>`;
 }
 function ckFind(row) { const c = (D.checks || []).find(x => x.row === row); return c ? { c: c, e: evByName(c.event) } : null; }
 async function ckSave(c, patch, fn, args) {
@@ -501,12 +521,14 @@ function checklistHtml(e) {
   let html = '<div class="card"><div class="phead"><b>מה נשאר לעשות</b><small>' + p.done + ' מתוך ' + p.total + '</small></div>' + bar(p);
   WHEN.forEach((w, i) => {
     const from = i ? WHEN[i - 1][0] : -Infinity;
-    const g = list.filter(c => c.days > from && c.days <= w[0]);
-    if (!g.length) return;
-    const open = g.filter(c => !checkState(c)).length;
-    html += '<div class="ckh">' + esc(w[1]) + (open ? '' : ' <small>✓ הכול בוצע</small>') + '</div>' + g.map(c => ckRow(c, e)).join('');
+    const g = list.filter(c => !checkState(c) && c.days > from && c.days <= w[0]);
+    if (g.length) html += '<div class="ckh">' + esc(w[1]) + '</div>' + g.map(c => ckRow(c, e)).join('');
   });
-  return html + '<div class="hint" style="margin-top:8px">עיגול = בוצע. "אני" = לקחת את המשימה. לחיצה על המשימה = לא רלוונטי.</div></div>';
+  const closed = list.filter(c => checkState(c)), open = UI.open['done_' + e.row];
+  if (closed.length === list.length) html += '<div class="hint" style="margin-top:10px">כל המשימות סגורות.</div>';
+  if (closed.length) html += '<button class="more" aria-expanded="' + !!open + '" onclick="UI.open[\'done_' + e.row + '\']=!UI.open[\'done_' + e.row + '\'];rerender()">משימות שבוצעו (' + closed.length + ') ' + (open ? '▲' : '▼') + '</button>' +
+    (open ? closed.map(c => ckRow(c, e)).join('') : '');
+  return html + '</div>';
 }
 async function ckFill(row) {
   const e = evByRow(row); if (!e) return;
@@ -548,17 +570,17 @@ function home() {
   const mm = (D.money || []).slice().reverse();
   const noRec = mm.filter(m => !m.hasReceipt).length;
   $('#app').innerHTML = installTip() + `
-    <button class="btn" style="margin-top:0" onclick="screenNewEvent()">+ אירוע חדש</button>
+    <h3 style="margin-top:4px">המשימות שלי${tasks.length ? ' (' + tasks.length + ')' : ''}</h3>
+    ${tasks.length ? '<div class="card">' + (UI.open.tasks ? tasks : tasks.slice(0, 3)).map(x => ckRow(x.c, x.e, true)).join('') +
+        (tasks.length > 3 ? '<button class="more" aria-expanded="' + !!UI.open.tasks + '" onclick="UI.open.tasks=!UI.open.tasks;rerender()">' + (UI.open.tasks ? 'פחות משימות ▲' : 'עוד ' + (tasks.length - 3) + ' משימות ▼') + '</button>' : '') + '</div>'
+      : '<div class="card hint">אין משימות על שמך. בכרטיס של אירוע לוחצים "אקח את זה" ליד משימה.</div>'}
     <h3>האירועים הקרובים</h3>
     ${ev.up.length ? ev.up.slice(0, 6).map(evCard).join('') : '<div class="card hint">אין אירועים קרובים. אפשר לפתוח אירוע חדש.</div>'}
+    <button class="btn sec" style="margin-top:0" onclick="screenNewEvent()">+ אירוע חדש</button>
     ${ev.past.length ? '<h3>אירועים שעברו לאחרונה</h3>' + ev.past.map(evCard).join('') : ''}
-    <h3>המשימות שלי${tasks.length ? ' (' + tasks.length + ')' : ''}</h3>
-    ${tasks.length ? '<div class="card">' + tasks.slice(0, 10).map(x => ckRow(x.c, x.e, true)).join('') + '</div>'
-      : '<div class="card hint">אין משימות על שמך. בכרטיס של אירוע לוחצים "אני" ליד משימה כדי לקחת אותה.</div>'}
-    <div class="card fold" onclick="UI.open.mine=!UI.open.mine;rerender()">
+    <div class="card fold" style="margin-top:18px" onclick="UI.open.mine=!UI.open.mine;rerender()">
       <div class="phead"><b>ההוצאות שלי (${mm.length})</b><small>${noRec ? '<span class="badge hot">' + noRec + ' בלי קבלה</span> ' : ''}${UI.open.mine ? '▲' : '▼'}</small></div></div>
-    ${UI.open.mine ? '<div class="card list">' + (mm.length ? mm.map(moneyLi).join('') : '<div class="hint">עוד לא הזנת הוצאות השנה.</div>') + '</div>' : ''}
-    <button class="btn sec" onclick="manualRefresh(this)">🔄 רענון</button>`;
+    ${UI.open.mine ? '<div class="card list">' + (mm.length ? mm.map(moneyLi).join('') : '<div class="hint">עוד לא הזנת הוצאות השנה.</div>') + '</div>' : ''}`;
 }
 function moneyLi(m) {
   return `<div class="li"><div class="nm"><b>${esc(m.supplier || m.item)}</b> <span class="amt">${esc(money(m.amount))}</span>
@@ -606,13 +628,13 @@ function openEvent(row, again) {
   $('#app').innerHTML = back("go('home')") + `
     <h2 style="margin-bottom:2px">${esc(e.name)}</h2>
     <div class="hint" style="margin-bottom:12px">${esc(e.date)} · ${esc(whenText(e))}${e.type ? ' · ' + esc(e.type) : ''}${e.owner ? ' · אחראי: ' + esc(e.owner) : ''}</div>
-    <div class="tiles">
+    <div class="tiles${after ? '' : ' three'}">
       <div class="tile" onclick="screenExpense(${e.row})"><span>🧾</span>הוצאה</div>
       <div class="tile" onclick="screenGear(${e.row})"><span>📦</span>ציוד</div>
       ${fu ? `<a class="tile" href="${esc(fu)}" target="_blank" style="text-decoration:none;color:inherit"><span>📂</span>תיקייה בדרייב</a>`
         : `<div class="tile" onclick="openFolder(${e.row})"><span>📂</span>תיקייה בדרייב</div>`}
       ${after ? `<div class="tile ${e.debriefed ? '' : 'hot'}" onclick="screenDebrief(${e.row})"><span>📝</span>${e.debriefed ? 'תחקיר ✓' : 'תחקיר'}</div>`
-        : `<div class="tile off" onclick="toast('התחקיר נפתח ביום האירוע.')"><span>📝</span>תחקיר</div>`}
+        : ''}
     </div>
     <label>הערות</label>
     <div class="nrow"><input id="ev_note" value="${esc(e.notes || '')}" placeholder="שורה אחת לכל הצוות" maxlength="300" enterkeyhint="done">
@@ -663,7 +685,7 @@ function screenExpense(row) {
     <label>קבלה</label>
     <button class="btn sec" id="ex_pick" style="margin-top:4px">📷 צילום או בחירת קבלה</button>
     <div id="ex_recv"></div>
-    <button class="btn" id="ex_save">שמירה</button>`;
+    <button class="btn" id="ex_save">שמירת ההוצאה</button>`;
   segWire('ex_src');
   $('#ex_pick').onclick = () => {
     const inp = $('#pickReceipt'); inp.value = '';
@@ -750,7 +772,7 @@ function screenDebrief(row) {
     <label>מה עבד ושווה לשמר?</label><textarea id="d_keep"></textarea>
     <label>מה לשפר?</label><textarea id="d_imp"></textarea>
     <label>החלטה אחת לפעם הבאה</label><textarea id="d_dec"></textarea>
-    <button class="btn" id="d_save">שמירה</button>`;
+    <button class="btn" id="d_save">שמירת התחקיר</button>`;
   $('#d_save').onclick = async () => {
     const f = { row: e.row, key: e.name, keep: $('#d_keep').value.trim(), improve: $('#d_imp').value.trim(), decision: $('#d_dec').value.trim() };
     if (!f.keep && !f.improve && !f.decision) return toast('צריך לענות לפחות על שאלה אחת', 'err');
@@ -813,7 +835,7 @@ function control() {
     <h2>בקרה</h2>
     <div class="stat big"><small>${esc(C.budget ? C.budget.label : 'יתרה בתקציב')}</small><b>${esc(C.budget ? C.budget.value : 'אין נתון בלוח הבקרה')}</b></div>
     <div class="hint" style="margin:8px 2px 4px">${total ? 'לחיצה על שורה פותחת את הפרטים.' : 'אין כרגע שום דבר פתוח. כל הכבוד.'}</div>
-    ${CTL.map(k => {
+    ${CTL.filter(k => (C[k[0]] || []).length).map(k => {
       const list = C[k[0]] || [], open = UI.open['c_' + k[0]];
       return `<div class="card crow ${list.length ? '' : 'zero'}">
         <div class="phead" onclick="${list.length ? "UI.open['c_" + k[0] + "']=!UI.open['c_" + k[0] + "'];rerender()" : ''}">
@@ -823,8 +845,7 @@ function control() {
     }).join('')}
     <h3>קישורים</h3>
     <div class="card list">${(D.links || []).map(l => `<a class="li" style="text-decoration:none;color:inherit" href="${esc(l.url)}" target="_blank"><div class="nm"><b>${esc(l.name)}</b></div><span>↗</span></a>`).join('')}</div>
-    <div class="hint">לעריכת פרטים (סטטוס, החזר ששולם, תיקון ציוד) נכנסים לגיליון.</div>
-    <button class="btn sec" onclick="manualRefresh(this)">🔄 רענון</button>`;
+    <div class="hint">לעריכת פרטים (סטטוס, החזר ששולם, תיקון ציוד) נכנסים לגיליון.</div>`;
 }
 
 /* ---------- קבצים, קבלות וחיתוך ---------- */

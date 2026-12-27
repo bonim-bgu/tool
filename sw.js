@@ -1,6 +1,6 @@
 /* שומר את קבצי האתר בטלפון כדי שייפתח מהר. לא שומר נתונים מהגיליון ולא נוגע בבקשות לשרת.
    כשמעדכנים קבצים באתר, משנים את המספר כאן כדי שהטלפונים יקבלו את הגרסה החדשה. */
-const VERSION = 'bonim-tool-3';
+const VERSION = 'bonim-tool-4';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
